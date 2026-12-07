@@ -3,13 +3,13 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
 # 配置邮箱信息
-sender_email = "12306@qq.com"
+sender_email = "111@qq.com"
 sender_pwd = "zpnjzafphfdndjbg"
 smtp_server = "smtp.qq.com"
 smtp_port = 465
 
 # 收件人、邮件内容
-receiver_email = "12306@qq.com"
+receiver_email = "111@qq.com"
 subject = "程序自动发送的测试邮件"
 content = "这是程序通过QQSMTP发送的邮件，发送成功！"
 
