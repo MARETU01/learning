@@ -2,6 +2,8 @@ Code learning repository
 
 This repository is designed to document my code learning process and includes some related project examples.
 
+The [Go examples](go/README.md) cover language basics, garbage collection, concurrency, benchmarks, and profiling. Start with `cd go` and run `go run ./memory/gc_basic` to see how retaining a reference affects garbage collection.
+
 The "hotel" folder includes a website. This website project is an example website used to demonstrate how to build a simple web application. I am responsible for the back-end work.
 
 Backend technology stack:

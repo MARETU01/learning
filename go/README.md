@@ -1,15 +1,40 @@
 # Go 学习示例
 
-本模块需要 Go 1.25 或更新版本。从仓库根目录进入 `go/`，用 `go run ./目录/示例` 运行基础、并发和工具示例。
+主模块 `learning/go` 包含 51 个可独立运行的示例，要求 **Go 1.27 或更高版本**。从仓库根目录进入 `go/` 后，运行 `go run ./目录/示例` 即可查看输出。
+
+## 快速开始
 
 ```sh
 cd go
-go run ./basics/slices
-go run ./concurrency/overview
+go version
+go mod download
 go test ./...
+go run ./basics/slices
+go run ./memory/gc_basic
+go run ./concurrency/overview
 ```
 
-`go test ./...` 检查本模块内的示例能否编译。后端项目有自己的 `go.mod`，可以在各自目录运行该命令。
+`go test ./...` 会编译主模块的示例，并运行 [context](concurrency/context/main_test.go)、[rate_limit](concurrency/rate_limit/main_test.go) 和 [benchmark](performance/benchmark/main_test.go) 的单元测试。它不会执行各示例的 `main()`，也不会进入独立的 [tRPC 模块](trpc/helloworld)。
+
+| 想了解的内容 | 建议从这里开始 |
+| --- | --- |
+| 基础语法 | [切片](basics/slices) → [结构体](basics/structs) → [接口](basics/interfaces) → [错误处理](basics/errors) |
+| GC 为什么回收不了某块内存 | [对象生命周期](memory/gc_basic) → [三色标记](memory/gc_tricolor) → [切片内存滞留](memory/slice_memory) → [GC 调优](memory/gc_tuning) |
+| 并发任务如何退出 | [并发概览](concurrency/overview) → [超时与取消](concurrency/context) → [goroutine 泄漏](concurrency/goroutine_leak) |
+| 如何定位性能瓶颈 | [逃逸分析](memory/escape_analysis) → [基准测试](performance/benchmark) → [CPU 和堆采样](performance/pprof) |
+
+## 主模块依赖
+
+[go.mod](go.mod) 中唯一的外部依赖是 [golang.org/x/sync v0.25.0](https://pkg.go.dev/golang.org/x/sync@v0.25.0)，用于 [errgroup](concurrency/errgroup) 和 [singleflight](concurrency/singleflight)。[go.sum](go.sum) 保存下载内容的校验值。
+
+在 `go/` 下运行 `go list -m -u all` 检查可用更新。需要升级时，执行下面的命令并一起提交 `go.mod` 和 `go.sum`。
+
+```sh
+go get golang.org/x/sync@latest
+go mod tidy
+go mod verify
+go test ./...
+```
 
 ## 基础
 
@@ -21,13 +46,40 @@ go test ./...
 | 指针、自定义类型和方法 | [指针](basics/pointers)、[结构体](basics/structs)、[接口](basics/interfaces)、[方法和组合](basics/oop) |
 | 清理和错误处理 | [defer](basics/defer)、[错误](basics/errors) |
 
-## 并发
+## 内存管理与 GC
+
+| 示例 | 内容 |
+| --- | --- |
+| [gc_basic](memory/gc_basic) | 分配 16 MiB 数据，比较保留引用和解除引用后手动 GC 的效果，观察堆大小、累计分配量、GC 次数和暂停时间 |
+| [gc_tricolor](memory/gc_tricolor) | 模拟白、灰、黑三种状态，比较两组循环引用的对象能否从根到达 |
+| [gc_tuning](memory/gc_tuning) | 分别设置 GOGC 为 50 和 200，在分配量相同的情况下比较自动 GC 次数 |
+| [escape_analysis](memory/escape_analysis) | 对比传入指针和返回局部变量地址时的逃逸分析结果 |
+| [memory_alignment](memory/memory_alignment) | 用 `unsafe.Sizeof`、`Alignof` 和 `Offsetof` 观察字段顺序对结构体大小的影响 |
+| [slice_memory](memory/slice_memory) | 比较限制切片容量、追加元素和复制数据对底层数组的影响 |
+| [sync_pool](memory/sync_pool) | 用 `sync.Pool` 复用临时缓冲区，观察何时需要创建新对象 |
+
+运行 `gc_basic` 时，留意第 3 步和第 4 步的堆大小。两次都手动触发了 GC，只有解除引用后，16 MiB 的对象才可以被回收。累计分配量会保留这次分配记录。运行 `gc_tuning` 时，比较两组实验的自动 GC 次数，具体数值会随运行环境变化。
+
+在 `go/` 目录运行下面的命令，找出 `p does not escape` 和 `moved to heap: shared` 对应的代码。`-l` 关闭内联，便于观察函数边界。
+
+```sh
+go run -gcflags="-m -l" ./memory/escape_analysis
+```
+
+## 调度与并发
 
 | 示例 | 内容 |
 | --- | --- |
 | [overview](concurrency/overview) | goroutine、channel、`sync.WaitGroup`、`context` 取消、`panic` 与 `recover`、协程池 |
+| [gmp](runtime/gmp) | 对相同的计算任务设置不同的 `GOMAXPROCS`，对比校验和与耗时 |
+| [goroutine_leak](concurrency/goroutine_leak) | 演示发送方因缺少接收者而阻塞，以及如何通过取消信号退出 |
+| [locks](concurrency/locks) | 用 `Mutex`、`RWMutex` 和 `atomic.Int64` 实现并发计数 |
+| [race](concurrency/race) | 默认使用原子操作，传入 `-unsafe` 后故意触发数据竞争 |
+| [context](concurrency/context) | 正常完成、等待超时和父任务主动取消，配套测试使用 `testing/synctest` 推进虚拟时间 |
+| [singleflight](concurrency/singleflight) | 合并同一个 key 的 5 个并发查询，观察前一次查询完成后再次请求的行为 |
+| [rate_limit](concurrency/rate_limit) | 用 channel 和 Ticker 实现令牌桶，演示立即拒绝和排队等待 |
 | [select](concurrency/select) 和 [select_patterns](concurrency/select_patterns) | `select` 语法，以及超时、取消和非阻塞收发等用法 |
-| [workerpool](concurrency/workerpool) 和 [errgroup](concurrency/errgroup) | 任务分发、并发限流、错误传播和取消 |
+| [workerpool](concurrency/workerpool) 和 [errgroup](concurrency/errgroup) | 任务分发、并发限流和错误传播。对照 [context](concurrency/context) 观察只在任务开始时检查取消信号的局限 |
 | [spinner](concurrency/examples/spinner) | 在主 goroutine 计算时持续显示进度动画 |
 | [pipeline1](concurrency/examples/pipeline1)、[pipeline2](concurrency/examples/pipeline2)、[pipeline3](concurrency/examples/pipeline3) | 用 channel 连接各阶段，逐步演示关闭 channel 和封装管道。`pipeline1` 持续输出，按 `Ctrl+C` 停止 |
 | [clock1](concurrency/examples/clock1)、[clock2](concurrency/examples/clock2)、[netcat1](concurrency/examples/netcat1) | 串行和并发处理 TCP 时钟连接，用客户端读取时钟输出 |
@@ -35,13 +87,43 @@ go test ./...
 
 TCP 服务端都使用 `localhost:8000`。在一个终端运行其中一个服务端，再在另一个终端运行对应客户端。切换服务端前，按 `Ctrl+C` 停止当前服务端。
 
+在支持 `-race` 的环境下运行下面两条命令。第二条会报告 `DATA RACE` 并以非零状态退出。在 Windows 上需要启用 cgo 并安装兼容的 C 编译器。
+
+```sh
+go run -race ./concurrency/race
+go run -race ./concurrency/race -unsafe
+```
+
+## 性能分析
+
+| 示例 | 内容 |
+| --- | --- |
+| [benchmark](performance/benchmark) | 比较切片逐步扩容和预分配容量，关注每次操作的耗时（ns/op）、堆分配字节数（B/op）和堆分配次数（allocs/op） |
+| [pprof](performance/pprof) | 在系统临时目录生成 CPU 和堆采样文件。按输出的命令查看 `checksum` 的 CPU 占比和 `main` 中分配的 8 MiB 数据 |
+
+```sh
+go test ./performance/benchmark -bench . -benchmem
+go run ./performance/pprof
+```
+
 ## 工具
 
 - [map_prealloc](tools/map_prealloc) 比较创建大 map 时预分配容量对耗时的影响。
 - [host_modify](tools/host_modify) 会切换系统 hosts 文件中指定主机名的映射。运行前先查看代码里的目标主机名和 IP。
 
-## 后端示例
+## tRPC 后端示例
 
-- [gin_example](gin_example/README.md) 提供 Gin HTTP 接口，接入 Kafka 和 MySQL。
-- [go-zero](go-zero) 的 `demo1` 和 `demo2` 各有一个 gRPC 服务和一个 HTTP 网关。
-- [trpc/helloworld](trpc/helloworld) 提供 tRPC 服务端、客户端和单测，需要内网 Go 模块。
+[trpc/helloworld](trpc/helloworld) 使用独立的 [go.mod](trpc/helloworld/go.mod) 和 [go.sum](trpc/helloworld/go.sum)。运行前需要能访问 `git.code.oa.com` 和 `git.woa.com` 的私有模块。协议代码通过 `replace` 指向本地 [stub](trpc/helloworld/stub/git.woa.com/trpcprotocol/test/helloworld)。
+
+在 `go/` 目录下执行以下命令。启动前先停止占用 8000 端口的时钟或回声服务。
+
+```sh
+cd trpc/helloworld
+go mod download
+go test ./...
+go run .
+```
+
+另开一个终端，进入同一个 `go/trpc/helloworld/` 目录，执行 `go run ./cmd/client` 调用 `SayHello`。如果修改了 [trpc_go.yaml](trpc/helloworld/trpc_go.yaml) 中的监听地址，还要同步修改 [客户端](trpc/helloworld/cmd/client/main.go) 中写死的 `127.0.0.1:8000`。
+
+[greeter_test.go](trpc/helloworld/greeter_test.go) 目前只有测试模板，尚未添加请求和响应的断言用例。
