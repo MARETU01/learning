@@ -116,10 +116,8 @@ func exampleGrowMechanism() {
 	fmt.Println("5) 扩容机制:")
 
 	// 当 cap 不够时，append 会重新分配更大的底层数组
-	// 扩容规则：
-	// - 如果 cap < 1024，新 cap 翻倍
-	// - 如果 cap >= 1024，新 cap 增加 25%
-	// - 最终还会考虑元素大小和内存对齐等因素
+	// 增长倍数随原容量、追加数量和分配器取整而变化。
+	// 在 go 目录运行 go run ./internals/slice，对比候选容量和实际容量。
 
 	s := make([]int, 0)
 	fmt.Printf("初始: len=%d, cap=%d\n", len(s), cap(s))

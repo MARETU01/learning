@@ -1,6 +1,6 @@
 # Go 学习示例
 
-主模块 `learning/go` 包含 51 个可独立运行的示例，要求 **Go 1.27 或更高版本**。从仓库根目录进入 `go/` 后，运行 `go run ./目录/示例` 即可查看输出。
+主模块 `learning/go` 包含 91 个可独立运行的示例，要求 **Go 1.27 或更高版本**。从仓库根目录进入 `go/` 后，运行 `go run ./目录/示例` 即可查看输出。
 
 ## 快速开始
 
@@ -14,23 +14,26 @@ go run ./memory/gc_basic
 go run ./concurrency/overview
 ```
 
-`go test ./...` 会编译主模块的示例，并运行 [context](concurrency/context/main_test.go)、[rate_limit](concurrency/rate_limit/main_test.go) 和 [benchmark](performance/benchmark/main_test.go) 的单元测试。它不会执行各示例的 `main()`，也不会进入独立的 [tRPC 模块](trpc/helloworld)。
+`go test ./...` 会编译主模块的示例并运行单元测试。它不会执行各示例的 `main()`，也不会进入独立的 [tRPC 模块](trpc/helloworld)。基准测试需要额外传入 `-bench .`。
 
 | 想了解的内容 | 建议从这里开始 |
 | --- | --- |
 | 基础语法 | [切片](basics/slices) → [结构体](basics/structs) → [接口](basics/interfaces) → [错误处理](basics/errors) |
+| 进阶语法 | [泛型栈](advanced/generics) → [类型约束](advanced/constraints) → [迭代器](advanced/iterator) |
+| 运行时如何调度任务 | [GMP](runtime/gmp) → [工作窃取](runtime/work_stealing) → [调度日志](runtime/schedtrace) → [执行跟踪](runtime/trace) |
+| 字节如何变成消息 | [IO](stdlib/io) → [字节序](stdlib/encoding) → [TCP 分帧](network/tcp_framing) → [WebSocket](network/websocket) |
 | GC 为什么回收不了某块内存 | [对象生命周期](memory/gc_basic) → [三色标记](memory/gc_tricolor) → [切片内存滞留](memory/slice_memory) → [GC 调优](memory/gc_tuning) |
 | 并发任务如何退出 | [并发概览](concurrency/overview) → [超时与取消](concurrency/context) → [goroutine 泄漏](concurrency/goroutine_leak) |
 | 如何定位性能瓶颈 | [逃逸分析](memory/escape_analysis) → [基准测试](performance/benchmark) → [CPU 和堆采样](performance/pprof) |
 
 ## 主模块依赖
 
-[go.mod](go.mod) 中唯一的外部依赖是 [golang.org/x/sync v0.25.0](https://pkg.go.dev/golang.org/x/sync@v0.25.0)，用于 [errgroup](concurrency/errgroup) 和 [singleflight](concurrency/singleflight)。[go.sum](go.sum) 保存下载内容的校验值。
+[go.mod](go.mod) 记录依赖版本，[go.sum](go.sum) 保存下载内容的校验值。并发示例使用 `golang.org/x/sync`，网络示例分别使用 `github.com/coder/websocket`、`google.golang.org/grpc` 和 `github.com/quic-go/quic-go`。
 
 在 `go/` 下运行 `go list -m -u all` 检查可用更新。需要升级时，执行下面的命令并一起提交 `go.mod` 和 `go.sum`。
 
 ```sh
-go get golang.org/x/sync@latest
+go get golang.org/x/sync@latest github.com/coder/websocket@latest google.golang.org/grpc@latest github.com/quic-go/quic-go@latest
 go mod tidy
 go mod verify
 go test ./...
@@ -46,6 +49,29 @@ go test ./...
 | 指针、自定义类型和方法 | [指针](basics/pointers)、[结构体](basics/structs)、[接口](basics/interfaces)、[方法和组合](basics/oop) |
 | 清理和错误处理 | [defer](basics/defer)、[错误](basics/errors) |
 
+## 进阶语法
+
+| 示例 | 内容 |
+| --- | --- |
+| [generics](advanced/generics) | 用泛型栈反转不同类型的切片，区分空栈和零值 |
+| [constraints](advanced/constraints) | 用 `~`、联合类型和 `comparable` 分别约束加法与键比较 |
+| [reflection](advanced/reflection) | 遍历字段和标签，比较副本与指针指向的字段能否修改 |
+| [iterator](advanced/iterator) | 实现倒序的 `iter.Seq2`，观察 `break` 如何让迭代器停止 |
+| [init_order](advanced/init_order) | 从 6 条输出观察导入包、包级变量、`init` 和 `main` 的执行顺序 |
+| [functional_options](advanced/functional_options) | 用函数选项设置超时和重试次数，观察重复配置的覆盖顺序 |
+
+## 数据结构与运行时原理
+
+下面的模型只演示某个环节，源码注释说明了省略的细节。运行时实现会随 Go 版本变化。
+
+| 示例 | 观察重点 |
+| --- | --- |
+| [map](internals/map) | Swiss Table 单组查找先比较 7 位指纹，指纹相同后仍须比较完整键 |
+| [channel](internals/channel) | 环形缓冲区的读写下标如何回绕，满队列和空队列如何处理 |
+| [slice](internals/slice) | 比较候选容量和实际 `append` 结果，观察分配器取整 |
+| [interface](internals/interface) | 通过反射观察动态类型、空指针和接口方法调用 |
+| [mutex](internals/mutex) | 比较唤醒等待者重新竞争和直接交接锁的区别 |
+
 ## 内存管理与 GC
 
 | 示例 | 内容 |
@@ -53,6 +79,10 @@ go test ./...
 | [gc_basic](memory/gc_basic) | 分配 16 MiB 数据，比较保留引用和解除引用后手动 GC 的效果，观察堆大小、累计分配量、GC 次数和暂停时间 |
 | [gc_tricolor](memory/gc_tricolor) | 模拟白、灰、黑三种状态，比较两组循环引用的对象能否从根到达 |
 | [gc_tuning](memory/gc_tuning) | 分别设置 GOGC 为 50 和 200，在分配量相同的情况下比较自动 GC 次数 |
+| [allocator](memory/allocator) | 模拟小对象从 mcache 分配、向 mcentral 补充 span 和向 mheap 申请页 |
+| [write_barrier](memory/write_barrier) | 标记期间移动引用，比较开启和关闭写屏障时的漏标情况 |
+| [memory_limit](memory/memory_limit) | 通过 `debug.SetMemoryLimit` 调整 GOMEMLIMIT 对应的软限制，比较自动 GC 次数 |
+| [gc_trace](memory/gc_trace) | 子进程启用 `GODEBUG=gctrace=1`，比较两条带 `(forced)` 的日志中存活堆的变化 |
 | [escape_analysis](memory/escape_analysis) | 对比传入指针和返回局部变量地址时的逃逸分析结果 |
 | [memory_alignment](memory/memory_alignment) | 用 `unsafe.Sizeof`、`Alignof` 和 `Offsetof` 观察字段顺序对结构体大小的影响 |
 | [slice_memory](memory/slice_memory) | 比较限制切片容量、追加元素和复制数据对底层数组的影响 |
@@ -72,6 +102,17 @@ go run -gcflags="-m -l" ./memory/escape_analysis
 | --- | --- |
 | [overview](concurrency/overview) | goroutine、channel、`sync.WaitGroup`、`context` 取消、`panic` 与 `recover`、协程池 |
 | [gmp](runtime/gmp) | 对相同的计算任务设置不同的 `GOMAXPROCS`，对比校验和与耗时 |
+| [work_stealing](runtime/work_stealing) | 模拟空闲 P 从另一个 P 的本地队列取走一部分任务 |
+| [preemption](runtime/preemption) | 只使用一个 P，观察计算循环结束前主 goroutine 能否恢复执行 |
+| [stack_growth](runtime/stack_growth) | 递归保留栈帧，观察进程级的 `StackInuse` |
+| [schedtrace](runtime/schedtrace) | 子进程开启调度日志，比较繁忙和空闲阶段的 `idleprocs` 和 `runqueue` |
+| [trace](runtime/trace) | 在临时目录生成执行跟踪文件，按输出运行 `go tool trace` 查看“处理订单”任务里的两个并发区间 |
+| [once](concurrency/once) | 5 个请求通过 `sync.Once` 共享一次初始化的结果 |
+| [cond](concurrency/cond) | 两个读者循环检查条件，写入完成后用 `Broadcast` 唤醒全部读者 |
+| [semaphore](concurrency/semaphore) | 按权重申请并释放并发名额，超时后停止提交 |
+| [deadlock](concurrency/deadlock) | 用 `TryLock` 展示循环等待条件，再统一加锁顺序，示例能自行退出 |
+| [graceful_shutdown](concurrency/graceful_shutdown) | 超时或按 Ctrl+C 后停止接单，处理完队列中的任务再退出 |
+| [false_sharing](concurrency/false_sharing) | 比较两个原子计数器相邻放置和填充间隔的效果，结果依赖硬件和调度 |
 | [goroutine_leak](concurrency/goroutine_leak) | 演示发送方因缺少接收者而阻塞，以及如何通过取消信号退出 |
 | [locks](concurrency/locks) | 用 `Mutex`、`RWMutex` 和 `atomic.Int64` 实现并发计数 |
 | [race](concurrency/race) | 默认使用原子操作，传入 `-unsafe` 后故意触发数据竞争 |
@@ -85,13 +126,45 @@ go run -gcflags="-m -l" ./memory/escape_analysis
 | [clock1](concurrency/examples/clock1)、[clock2](concurrency/examples/clock2)、[netcat1](concurrency/examples/netcat1) | 串行和并发处理 TCP 时钟连接，用客户端读取时钟输出 |
 | [reverb1](concurrency/examples/reverb1)、[reverb2](concurrency/examples/reverb2)、[netcat2](concurrency/examples/netcat2) | 逐条和并发处理 TCP 回声请求，用双向客户端收发消息 |
 
-TCP 服务端都使用 `localhost:8000`。在一个终端运行其中一个服务端，再在另一个终端运行对应客户端。切换服务端前，按 `Ctrl+C` 停止当前服务端。
+上面的时钟和回声服务都使用 `localhost:8000`。在一个终端运行其中一个服务端，再在另一个终端运行对应客户端。切换服务端前，按 `Ctrl+C` 停止当前服务端。
 
 在支持 `-race` 的环境下运行下面两条命令。第二条会报告 `DATA RACE` 并以非零状态退出。在 Windows 上需要启用 cgo 并安装兼容的 C 编译器。
 
 ```sh
 go run -race ./concurrency/race
 go run -race ./concurrency/race -unsafe
+```
+
+## 常用标准库
+
+| 示例 | 内容 |
+| --- | --- |
+| [io](stdlib/io) | 组合多个 Reader 和 Writer，按固定长度读取头部 |
+| [files](stdlib/files) | 创建临时目录、拼接路径、写入文件、逐行扫描并清理 |
+| [json](stdlib/json) | JSON 标签、忽略空值和拒绝未知字段 |
+| [time](stdlib/time) | 解析时区，比较一次性 Timer 和周期性 Ticker |
+| [slog](stdlib/slog) | 输出结构化 JSON 日志，动态调整级别 |
+| [regexp](stdlib/regexp) | 提取捕获组，用替换表达式隐藏数字 |
+| [sort](stdlib/sort) | 排序后二分查找，按成绩稳定排序 |
+| [encoding](stdlib/encoding) | 比较大小端，转换十六进制和 Base64 |
+
+## 网络编程
+
+以下示例都在同一进程中运行客户端和服务端，使用回环地址和临时端口，演示完自动退出。下载依赖后无需外部服务。
+
+| 示例 | 内容 |
+| --- | --- |
+| [http](network/http) | 使用 `httptest` 启动 HTTP 服务，读取路径参数并返回 JSON，测试不同路径和请求方法 |
+| [udp](network/udp) | 发送两个独立数据报，按来源地址回复 |
+| [tcp_framing](network/tcp_framing) | 拆开长度头、合并写入多条消息，用 `io.ReadFull` 按长度还原每一帧 |
+| [websocket](network/websocket) | HTTP 升级后在同一条连接上交换两条消息，执行关闭握手 |
+| [grpc](network/grpc) | 使用内置健康检查协议调用 `Check`，比较服务就绪和暂停状态，无需安装 protoc |
+| [quic](network/quic) | 使用临时自签证书和独立信任池，在同一条连接上创建两条双向流 |
+
+```sh
+go run ./network/tcp_framing
+go test ./network/tcp_framing -v
+go run ./network/quic
 ```
 
 ## 性能分析
@@ -103,6 +176,7 @@ go run -race ./concurrency/race -unsafe
 
 ```sh
 go test ./performance/benchmark -bench . -benchmem
+go test ./concurrency/false_sharing -bench . -cpu 2
 go run ./performance/pprof
 ```
 

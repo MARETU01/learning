@@ -239,8 +239,8 @@ func examplePanicRecover() {
 
 	fmt.Println("About to panic...")
 	panic("something terrible happened")
-	// 这行不会执行
-	fmt.Println("After panic")
+	// 即使 defer 中成功 recover，也不会回到这里继续执行。
+	// fmt.Println("After panic")
 }
 
 // 实际应用示例
