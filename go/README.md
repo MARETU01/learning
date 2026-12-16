@@ -49,6 +49,8 @@ go test ./...
 | 指针、自定义类型和方法 | [指针](basics/pointers)、[结构体](basics/structs)、[接口](basics/interfaces)、[方法和组合](basics/oop) |
 | 清理和错误处理 | [defer](basics/defer)、[错误](basics/errors) |
 
+运行 `go run ./basics/pointers`，观察第 6 段中修改切片首元素后的结果。Go 1.22 起，`for _, v := range vals` 每轮声明独立的变量，`&v` 指向这一轮的副本。改用 `for _, v = range vals` 会复用循环外的变量。要跟踪原切片元素的变化，使用 `&vals[i]`。
+
 ## 进阶语法
 
 | 示例 | 内容 |
@@ -120,7 +122,8 @@ go run -gcflags="-m -l" ./memory/escape_analysis
 | [singleflight](concurrency/singleflight) | 合并同一个 key 的 5 个并发查询，观察前一次查询完成后再次请求的行为 |
 | [rate_limit](concurrency/rate_limit) | 用 channel 和 Ticker 实现令牌桶，演示立即拒绝和排队等待 |
 | [select](concurrency/select) 和 [select_patterns](concurrency/select_patterns) | `select` 语法，以及超时、取消和非阻塞收发等用法 |
-| [workerpool](concurrency/workerpool) 和 [errgroup](concurrency/errgroup) | 任务分发、并发限流和错误传播。对照 [context](concurrency/context) 观察只在任务开始时检查取消信号的局限 |
+| [workerpool](concurrency/workerpool) | 3 个 worker 通过无缓冲通道接收任务、发送结果。单独的 goroutine 等待全部 worker 退出后关闭结果通道 |
+| [errgroup](concurrency/errgroup) | 观察首个错误如何触发取消、`SetLimit(2)` 如何限制并发，以及 200 ms 的任务如何响应 100 ms 的超时 |
 | [spinner](concurrency/examples/spinner) | 在主 goroutine 计算时持续显示进度动画 |
 | [pipeline1](concurrency/examples/pipeline1)、[pipeline2](concurrency/examples/pipeline2)、[pipeline3](concurrency/examples/pipeline3) | 用 channel 连接各阶段，逐步演示关闭 channel 和封装管道。`pipeline1` 持续输出，按 `Ctrl+C` 停止 |
 | [clock1](concurrency/examples/clock1)、[clock2](concurrency/examples/clock2)、[netcat1](concurrency/examples/netcat1) | 串行和并发处理 TCP 时钟连接，用客户端读取时钟输出 |
@@ -200,4 +203,4 @@ go run .
 
 另开一个终端，进入同一个 `go/trpc/helloworld/` 目录，执行 `go run ./cmd/client` 调用 `SayHello`。如果修改了 [trpc_go.yaml](trpc/helloworld/trpc_go.yaml) 中的监听地址，还要同步修改 [客户端](trpc/helloworld/cmd/client/main.go) 中写死的 `127.0.0.1:8000`。
 
-[greeter_test.go](trpc/helloworld/greeter_test.go) 目前只有测试模板，尚未添加请求和响应的断言用例。
+[greeter_test.go](trpc/helloworld/greeter_test.go) 直接调用 `SayHello`，检查普通消息、中文消息和空字符串对应的回复。在此模块目录运行 `go test -run TestGreeterSayHello -v .`，无需启动服务端，编译时仍需私有依赖。

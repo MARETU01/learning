@@ -2,96 +2,89 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"golang.org/x/sync/errgroup"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 )
 
-func errWorker(id int) error {
-	// 模拟工作耗时
-	time.Sleep(time.Duration(id) * 100 * time.Millisecond)
-	fmt.Printf("worker %d 完成\n", id)
+var errWorker3 = errors.New("worker 3 遇到错误")
 
-	// 模拟worker 3 会出错
-	if id == 3 {
-		return fmt.Errorf("worker %d 遇到错误", id)
-	}
-
-	return nil
-}
-
-func workerWithContext(ctx context.Context, id int) error {
-	// 检查是否被取消
+// 只在开始时检查一次 ctx，随后调用 time.Sleep，就会错过等待期间的取消信号。
+func work(ctx context.Context, id int, delay time.Duration) error {
 	select {
 	case <-ctx.Done():
-		fmt.Printf("worker %d 被取消\n", id)
+		fmt.Printf("worker %d 退出，原因是 %v\n", id, ctx.Err())
 		return ctx.Err()
-	default:
+	case <-time.After(delay):
+		return nil
 	}
+}
 
-	// 模拟工作耗时
-	time.Sleep(200 * time.Millisecond)
-	fmt.Printf("worker %d 完成\n", id)
-	return nil
+func runWithFailure() error {
+	g, ctx := errgroup.WithContext(context.Background())
+	for id := 1; id <= 5; id++ {
+		g.Go(func() error {
+			if err := work(ctx, id, time.Duration(id)*100*time.Millisecond); err != nil {
+				return err
+			}
+			if id == 3 {
+				return errWorker3
+			}
+			fmt.Printf("worker %d 完成\n", id)
+			return nil
+		})
+	}
+	// 首个错误取消派生的 ctx。Wait 等所有任务退出后返回该错误。
+	return g.Wait()
+}
+
+func runLimited() error {
+	var g errgroup.Group
+	g.SetLimit(2) // 满员时，下一次 g.Go 会等待空位。
+	for id := 1; id <= 10; id++ {
+		g.Go(func() error {
+			time.Sleep(200 * time.Millisecond) // 模拟固定耗时的任务
+			fmt.Printf("worker %d 完成\n", id)
+			return nil
+		})
+	}
+	return g.Wait()
+}
+
+func runWithTimeout(parent context.Context) error {
+	ctx, cancel := context.WithTimeout(parent, 100*time.Millisecond)
+	defer cancel()
+
+	g, groupCtx := errgroup.WithContext(ctx)
+	for id := 1; id <= 5; id++ {
+		g.Go(func() error {
+			return work(groupCtx, id, 200*time.Millisecond)
+		})
+	}
+	return g.Wait()
 }
 
 func main() {
-	fmt.Println("=== 演示1: 基本用法 - 任何一个出错都会取消其他 ===")
-
-	startTime := time.Now()
-	g, ctx := errgroup.WithContext(context.Background())
-
-	// 启动多个 goroutine
-	for i := 1; i <= 5; i++ {
-		i := i // 捕获变量
-		g.Go(func() error {
-			return errWorker(i)
-		})
+	fmt.Println("=== 演示 1：worker 3 失败，其他未完成的任务响应取消 ===")
+	start := time.Now()
+	if err := runWithFailure(); err != nil {
+		fmt.Println("首个错误为", err)
 	}
+	fmt.Printf("耗时 %v\n\n", time.Since(start))
 
-	// 等待所有 goroutine 完成
-	if err := g.Wait(); err != nil {
-		fmt.Printf("errgroup 遇到错误: %v\n", err)
+	fmt.Println("=== 演示 2：10 个任务，最多同时运行 2 个 ===")
+	start = time.Now()
+	if err := runLimited(); err != nil {
+		fmt.Println("任务失败", err)
 	}
-	fmt.Printf("耗时: %v\n\n", time.Since(startTime))
+	fmt.Printf("耗时 %v\n\n", time.Since(start))
 
-	fmt.Println("=== 演示2: 限制并发数量 ===")
-
-	startTime = time.Now()
-	g, ctx = errgroup.WithContext(context.Background())
-	g.SetLimit(2) // 限制最多2个并发
-
-	// 启动10个任务，但同一时间最多2个在运行
-	for i := 1; i <= 10; i++ {
-		i := i
-		g.Go(func() error {
-			return workerWithContext(ctx, i)
-		})
+	fmt.Println("=== 演示 3：任务需要 200 ms，超时设为 100 ms ===")
+	start = time.Now()
+	if err := runWithTimeout(context.Background()); err != nil {
+		fmt.Println("任务组返回", err)
 	}
-
-	if err := g.Wait(); err != nil {
-		fmt.Printf("errgroup 遇到错误: %v\n", err)
-	}
-	fmt.Printf("耗时: %v\n\n", time.Since(startTime))
-
-	fmt.Println("=== 演示3: context 超时取消 ===")
-
-	startTime = time.Now()
-	// 设置100ms超时
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
-	defer cancel()
-
-	g, _ = errgroup.WithContext(ctx)
-
-	for i := 1; i <= 5; i++ {
-		i := i
-		g.Go(func() error {
-			return workerWithContext(ctx, i)
-		})
-	}
-
-	if err := g.Wait(); err != nil {
-		fmt.Printf("errgroup 因超时被取消: %v\n", err)
-	}
-	fmt.Printf("耗时: %v\n", time.Since(startTime))
+	fmt.Printf("耗时 %v\n", time.Since(start))
 }

@@ -44,7 +44,7 @@ func incByPointer(x *int) {
 }
 
 func exampleFunctionArgs() {
-	fmt.Println("2) 函数参数: 值传递 vs 指针传递:")
+	fmt.Println("2) 函数参数: 传值时分别复制整数和指针:")
 
 	x := 1
 	incByValue(x)
@@ -118,43 +118,35 @@ func appendToSlice(s *[]int, nums ...int) {
 	*s = append(*s, nums...)
 }
 
-func exampleCommonPitfalls() {
-	fmt.Println("6) 常见陷阱: for-range 变量取址:")
-
-	// 下面这种写法很常见，但会踩坑：&v 总是同一个地址（v 是循环变量）
+func exampleRangePointers() {
+	fmt.Println("6) range 变量和切片元素取址")
 	vals := []int{10, 20, 30}
-	wrong := make([]*int, 0, len(vals))
-	for _, v := range vals {
-		wrong = append(wrong, &v)
-	}
-	fmt.Println("wrong pointers deref:")
-	for _, p := range wrong {
-		fmt.Printf("%d ", *p)
-	}
-	fmt.Println()
 
-	// 正确做法 1：用索引取地址（取的是切片元素的地址）
-	correct1 := make([]*int, 0, len(vals))
+	// 从 Go 1.22 起，:= 声明的 v 每轮独立，保存的是各轮副本的地址。
+	var copies []*int
+	for _, v := range vals {
+		copies = append(copies, &v)
+	}
+
+	// 用 = 给循环外的变量赋值，所有指针都指向同一个 v。
+	var reused []*int
+	var v int
+	for _, v = range vals {
+		reused = append(reused, &v)
+	}
+
+	// 用索引取得切片元素本身的地址。
+	var elements []*int
 	for i := range vals {
-		correct1 = append(correct1, &vals[i])
+		elements = append(elements, &vals[i])
 	}
-	fmt.Println("correct pointers deref (by index):")
-	for _, p := range correct1 {
-		fmt.Printf("%d ", *p)
-	}
-	fmt.Println()
 
-	// 正确做法 2：在循环体内创建新变量
-	correct2 := make([]*int, 0, len(vals))
-	for _, v := range vals {
-		vv := v
-		correct2 = append(correct2, &vv)
-	}
-	fmt.Println("correct pointers deref (copy v):")
-	for _, p := range correct2 {
-		fmt.Printf("%d ", *p)
-	}
-	fmt.Print("\n\n")
+	fmt.Println("原切片", vals)
+	vals[0] = 99
+	fmt.Println("修改首元素后", vals)
+	fmt.Println("每轮声明 v", *copies[0], *copies[1], *copies[2])
+	fmt.Println("复用变量 v", *reused[0], *reused[1], *reused[2])
+	fmt.Println("按索引取址", *elements[0], *elements[1], *elements[2])
 }
 
 func main() {
@@ -165,5 +157,5 @@ func main() {
 	exampleStructPointer()
 	exampleNew()
 	exampleSliceAndMap()
-	exampleCommonPitfalls()
+	exampleRangePointers()
 }

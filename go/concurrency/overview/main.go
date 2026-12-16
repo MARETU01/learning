@@ -51,32 +51,35 @@ func contextCancelExample() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	go func(ctx context.Context) {
-		// 模拟一个会响应取消信号的 goroutine
-		for i := 0; i < 10; i++ {
+	progress := make(chan int)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 1; ; i++ {
 			select {
 			case <-ctx.Done():
 				fmt.Println("worker received cancel")
 				return
-			default:
-				fmt.Println("working", i)
-				time.Sleep(50 * time.Millisecond)
+			case progress <- i:
 			}
 		}
-	}(ctx)
+	}()
 
-	// 让上面的 worker 运行一会儿，然后取消
-	time.Sleep(180 * time.Millisecond)
+	// 收到三次进度后发出取消信号，再等 worker 确认退出。
+	for range 3 {
+		fmt.Println("working", <-progress)
+	}
 	cancel()
-	// 等一会儿让 worker 打印取消信息
-	time.Sleep(60 * time.Millisecond)
+	<-done
 	fmt.Println()
 }
 
 func panicRecoverExample() {
 	fmt.Println("--- panicRecoverExample ---")
 	// 在每个 goroutine 内用 defer+recover 捕获 panic，避免整个程序崩溃
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		defer func() {
 			if r := recover(); r != nil {
 				fmt.Println("recovered from panic in goroutine:", r)
@@ -85,8 +88,8 @@ func panicRecoverExample() {
 		panic("something bad in goroutine")
 	}()
 
-	// 等个短时间，确认 panic 已被捕获并打印
-	time.Sleep(50 * time.Millisecond)
+	// defer 按后进先出的顺序执行，恢复完成后才会关闭 done。
+	<-done
 	fmt.Println("other goroutines still run")
 	fmt.Println()
 }
@@ -119,17 +122,13 @@ func workerPoolExample() {
 		close(jobs)
 	}()
 
-	// 收集结果（因为有 5 个任务）
-	for i := 0; i < 5; i++ {
-		res := <-results
+	// 最后一个 worker 退出后关闭 results，接收方无需预先知道结果个数。
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	for res := range results {
 		fmt.Println("result:", res)
-	}
-
-	// 等待所有 worker 退出后关闭 results
-	wg.Wait()
-	close(results)
-	// drain any remaining (should be none)
-	for range results {
 	}
 	fmt.Println("worker pool done")
 	fmt.Println()
