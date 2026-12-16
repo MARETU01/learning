@@ -97,9 +97,6 @@ server/out/
 *.out
 *.exe
 
-# Selenium/Drivers
-web_crawler_learning/chromedriver-win64/
-
 # Project-specific
 # =================
 # Python cache in hotel app
