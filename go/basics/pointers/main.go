@@ -83,19 +83,19 @@ func exampleNew() {
 }
 
 func exampleSliceAndMap() {
-	fmt.Println("5) 指针与 slice/map(引用语义):")
+	fmt.Println("5) slice 和 map 按值传递时共享哪些数据:")
 
 	// slice 本身是一个 descriptor，传参时拷贝 descriptor，但底层数组共享
 	s := []int{1, 2, 3}
 	modifySlice(s)
 	fmt.Printf("after modifySlice -> %v\n", s)
 
-	// map 是引用类型，传参后修改会影响调用者
+	// 函数收到 map 值的副本，两者访问同一张表，所以写入的键值在调用方可见。
 	m := map[string]int{"a": 1}
 	modifyMap(m)
 	fmt.Printf("after modifyMap -> %v\n", m)
 
-	// 如果要让函数“重新绑定”一个 slice（例如 append 后换了底层数组），通常传 *[]T
+	// 通常返回 append 得到的新切片。这里演示另一种方式：通过 *[]T 更新调用方的切片。
 	arr := []int{1, 2}
 	appendToSlice(&arr, 3, 4)
 	fmt.Printf("after appendToSlice -> %v\n", arr)

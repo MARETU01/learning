@@ -212,10 +212,9 @@ func exampleMethods() {
 	r.Scale(2)
 	fmt.Printf("Scale(2) 后: Width=%.1f, Height=%.1f\n", r.Width, r.Height)
 
-	// 方法集规则：
-	// - 值类型 T：只能调用值接收者方法
-	// - 指针类型 *T：可以调用值接收者和指针接收者方法
-	// - Go 会自动取地址/解引用
+	// Rectangle 的方法集只有 Area，*Rectangle 的方法集包含 Area 和 Scale。
+	// r 是可寻址的变量，所以 r.Scale(2) 等价于 (&r).Scale(2)。
+	// 判断类型是否实现接口时不会自动取址，参见 basics/interfaces 第 3 节。
 
 	fmt.Println()
 }

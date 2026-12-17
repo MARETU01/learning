@@ -171,11 +171,11 @@ func exampleArrayVsSlice() {
 	arr := [3]int{1, 2, 3}
 	fmt.Printf("数组: type=%T, len=%d\n", arr, len(arr))
 
-	// slice：动态长度，引用类型
+	// 切片的长度可以变化，多个切片可以共享一个底层数组。
 	slice := []int{1, 2, 3}
 	fmt.Printf("切片: type=%T, len=%d, cap=%d\n", slice, len(slice), cap(slice))
 
-	// 数组传参复制，slice 传参共享底层数组
+	// 两者都按值传递。数组复制所有元素，切片复制描述符。
 	fmt.Println("\n传参行为:")
 	testArrayPass(arr)
 	testSlicePass(slice)

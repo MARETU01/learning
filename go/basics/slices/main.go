@@ -4,7 +4,7 @@ import "fmt"
 
 // === Go 切片(Slice) ===
 // 切片是对底层数组的引用视图，包含三个信息：指针、长度(len)、容量(cap)
-// 切片是引用类型：赋值/传参会共享底层数组
+// 赋值或传参会复制切片描述符，两个切片各自保存长度和容量，共享底层数组。
 // 切片长度可变，容量可以扩展
 
 // 切片的创建与初始化
@@ -165,9 +165,8 @@ func exampleCopy() {
 	fmt.Println()
 }
 
-// 切片是引用类型
-func exampleReferenceType() {
-	fmt.Println("7) 切片是引用类型:")
+func exampleSharedArray() {
+	fmt.Println("7) 切片共享底层数组，长度各自独立:")
 
 	// 多个切片共享底层数组
 	arr := [5]int{1, 2, 3, 4, 5}
@@ -184,6 +183,10 @@ func exampleReferenceType() {
 	fmt.Printf("arr: %#v\n", arr)
 	fmt.Printf("s1: %#v\n", s1)
 	fmt.Printf("s2: %#v (s2[0]也变了)\n", s2)
+
+	short := s1
+	short = short[:1]
+	fmt.Printf("缩短副本后：len(short)=%d，len(s1)=%d\n", len(short), len(s1))
 
 	// append 可能导致底层数组变化
 	fmt.Println("\nappend 导致分离:")
@@ -359,7 +362,7 @@ func main() {
 	exampleAppend()
 	exampleGrowMechanism()
 	exampleCopy()
-	exampleReferenceType()
+	exampleSharedArray()
 	exampleDeleteElement()
 	exampleComparison()
 	exampleNilVsEmpty()

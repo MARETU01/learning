@@ -1,6 +1,6 @@
 # Go 学习示例
 
-主模块 `learning/go` 包含 91 个可独立运行的示例，要求 **Go 1.27 或更高版本**。从仓库根目录进入 `go/` 后，运行 `go run ./目录/示例` 即可查看输出。
+主模块 `learning/go` 包含 97 个可独立运行的示例，要求 **Go 1.27 或更高版本**。从仓库根目录进入 `go/` 后，运行 `go run ./目录/示例` 即可查看输出。
 
 ## 快速开始
 
@@ -43,11 +43,20 @@ go test ./...
 
 | 主题 | 示例 |
 | --- | --- |
-| 类型、字符串和输出 | [类型](basics/types)、[字符串](basics/strings)、[fmt 常用操作](basics/printing)、[格式化占位符](basics/format_verbs) |
+| 声明和运算 | [变量与作用域](basics/variables)、[常量与 iota](basics/constants)、[运算符](basics/operators) |
+| 类型、字符串和输出 | [类型](basics/types)、[类型定义与别名](basics/type_definition)、[字符串](basics/strings)、[fmt 常用操作](basics/printing)、[格式化占位符](basics/format_verbs) |
 | 控制流和函数 | [if](basics/if)、[switch](basics/switch)、[循环](basics/loops)、[函数](basics/functions) |
-| 容器 | [数组](basics/arrays)、[切片](basics/slices)、[append](basics/append)、[map](basics/maps) |
-| 指针、自定义类型和方法 | [指针](basics/pointers)、[结构体](basics/structs)、[接口](basics/interfaces)、[方法和组合](basics/oop) |
+| 容器与内置函数 | [数组](basics/arrays)、[切片](basics/slices)、[append](basics/append)、[map](basics/maps)、[new、make、copy、clear 等](basics/builtin) |
+| 指针、方法和包 | [指针](basics/pointers)、[结构体](basics/structs)、[接口](basics/interfaces)、[方法和组合](basics/oop)、[包与导入](basics/packages) |
 | 清理和错误处理 | [defer](basics/defer)、[错误](basics/errors) |
+
+可以先预测下面几组示例的输出，再从 `go/` 目录运行验证。
+
+- **作用域**　运行 `go run ./basics/variables`。第 3 段解析失败后，为什么外层的 `port` 仍然是 9000？把这一段的 `:=` 改成 `=` 再试。
+- **常量与运算**　运行 `go run ./basics/constants`，再看 `go run ./basics/operators` 的二进制输出。试着用 `p &^= Write` 去掉写权限，检查读权限是否保留。
+- **类型转换**　运行 `go run ./basics/type_definition`。比较 `UserID` 和 `CustomerID` 的类型输出，观察整数变量 300 转成 `uint8` 后的结果。
+- **切片与内置函数**　运行 `go run ./basics/builtin`。对比 `s[:0]` 和 `s` 作为目标切片时 `copy` 的返回值。两者容量相同，为什么复制的元素个数不同？
+- **包与导入**　运行 `go run ./basics/packages`。主包通过别名调用 [greeting](basics/packages/greeting)，同时匿名导入 [banner](basics/packages/banner)。删掉匿名导入后，观察第一行输出的变化。Go 禁止循环导入，例如让这两个子包相互导入会导致编译失败。
 
 运行 `go run ./basics/pointers`，观察第 6 段中修改切片首元素后的结果。Go 1.22 起，`for _, v := range vals` 每轮声明独立的变量，`&v` 指向这一轮的副本。改用 `for _, v = range vals` 会复用循环外的变量。要跟踪原切片元素的变化，使用 `&vals[i]`。
 

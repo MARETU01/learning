@@ -8,9 +8,7 @@ import (
 )
 
 // === Go 字符串(String) ===
-// 字符串是不可变的字节序列（只读的 []byte）
-// 字符串底层是字节数组，不是字符数组
-// 字符串默认是 UTF-8 编码
+// 字符串是不可变的字节序列，可以包含任意字节，未必是有效的 UTF-8。
 
 // 字符串基础
 func exampleBasics() {
@@ -32,7 +30,10 @@ world` // 原始字符串（支持换行，不支持转义）
 	// 字符串长度
 	fmt.Printf("len(\"hello\"): %d\n", len("hello"))                                 // 字节数
 	fmt.Printf("len(\"你好\"): %d\n", len("你好"))                                       // 6 (UTF-8中文3字节)
-	fmt.Printf("utf8.RuneCountInString(\"你好\"): %d\n", utf8.RuneCountInString("你好")) // 2 (字符数)
+	fmt.Printf("utf8.RuneCountInString(\"你好\"): %d\n", utf8.RuneCountInString("你好")) // 2 个码点
+
+	raw := "Go\xff"
+	fmt.Printf("字节=% x，有效 UTF-8=%t\n", raw, utf8.ValidString(raw))
 
 	fmt.Println()
 }
@@ -68,7 +69,7 @@ func exampleRune() {
 	fmt.Println("3) 字符串与 rune:")
 
 	// rune 是 int32 的别名，表示一个 Unicode 码点
-	// 字符串遍历按字节，需用 range 按字符遍历
+	// 下标访问单个字节。range 按 UTF-8 解码，遇到无效编码时返回 U+FFFD 并前进一个字节。
 
 	s := "你好世界"
 
