@@ -57,10 +57,14 @@ go test ./...
 | --- | --- |
 | [generics](advanced/generics) | 用泛型栈反转不同类型的切片，区分空栈和零值 |
 | [constraints](advanced/constraints) | 用 `~`、联合类型和 `comparable` 分别约束加法与键比较 |
-| [reflection](advanced/reflection) | 遍历字段和标签，比较副本与指针指向的字段能否修改 |
+| [reflection](advanced/reflection) | 比较 Type 和 Kind，读写字段、动态调用方法、创建对象、转换类型，并用标签校验结构体 |
 | [iterator](advanced/iterator) | 实现倒序的 `iter.Seq2`，观察 `break` 如何让迭代器停止 |
 | [init_order](advanced/init_order) | 从 6 条输出观察导入包、包级变量、`init` 和 `main` 的执行顺序 |
 | [functional_options](advanced/functional_options) | 用函数选项设置超时和重试次数，观察重复配置的覆盖顺序 |
+
+运行 `go run ./advanced/reflection`，对照第 5、6 段的输出，观察副本、可寻址的导出字段和未导出字段各自的 `CanAddr`、`CanSet`。第 11 段用 `validate:"required"` 检查姓名是否为空，用 `validate:"min=18"` 检查年龄。可以把下限改为 19，观察原先通过的样例会怎样变化。
+
+运行 `go test ./advanced/reflection -bench BenchmarkReadAge -benchmem`，比较直接读取 `Age`、每次按名称查找和复用字段索引的耗时。后两组复用同一个反射值，索引也在计时前查好。
 
 ## 数据结构与运行时原理
 
