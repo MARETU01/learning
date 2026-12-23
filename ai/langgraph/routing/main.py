@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.14"
-# dependencies = ["langgraph>=1,<2"]
-# ///
 """用条件边决定是否需要用户补全工单号。"""
 
 from typing import TypedDict

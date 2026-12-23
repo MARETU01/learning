@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.14"
-# dependencies = ["mcp>=1.12,<2"]
-# ///
 """客户端启动本地子进程，通过标准输入输出发现并调用一个只读工具。"""
 
 import asyncio

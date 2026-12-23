@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.14"
-# dependencies = ["langchain-core>=1,<2"]
-# ///
 """把模板和输入组合成消息，发送给模型前先检查内容。"""
 
 from langchain_core.prompts import ChatPromptTemplate

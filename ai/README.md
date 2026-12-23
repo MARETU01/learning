@@ -4,15 +4,16 @@
 
 ## 快速开始
 
-使用仓库的 Python 3.14 环境。从仓库根目录进入 `ai/`，后续命令都在这里运行。
+在仓库根目录同步依赖，然后进入 `ai/`。项目要求 Python 3.14 或更高版本，默认安装 `ai` 依赖组。`--inexact` 会保留虚拟环境中额外安装的包。
 
 ```sh
+uv sync --frozen --inexact
 cd ai
 python agent_loop/step_limit/main.py
 python -m unittest -v test_examples
 ```
 
-在 Windows PowerShell 中，如果没有激活仓库的虚拟环境，可将 `python` 换成 `..\.venv\Scripts\python.exe`。
+以下命令均在 `ai/` 下运行，使用仓库的虚拟环境。在 Windows PowerShell 中，如果没有激活虚拟环境，可将 `python` 换成 `..\.venv\Scripts\python.exe`。
 
 先观察第一段输出。第 1 步查询工单，第 2 步根据结果结束。第二段模拟模型重复调用工具，程序在第 3 步停止。试着将 `run(repeat=True)` 改为 `run(repeat=True, max_steps=1)`，再预测输出。
 
@@ -41,15 +42,15 @@ python -m unittest -v test_examples
 
 ### 3. 用框架实现
 
-这三个脚本使用真实的 Python SDK。脚本头部声明各自的依赖，`uv` 首次运行时联网下载并隔离安装，无需修改根目录的 `pyproject.toml` 或 `uv.lock`。
+这三个脚本使用真实的 Python SDK。依赖统一声明在根目录 [pyproject.toml](../pyproject.toml) 的 `ai` 组中，版本由 [uv.lock](../uv.lock) 锁定。同步后可直接运行。
 
 ```sh
-uv run --script langchain/prompt/main.py
-uv run --script langgraph/routing/main.py
-uv run --script mcp/stdio/main.py
+python langchain/prompt/main.py
+python langgraph/routing/main.py
+python mcp/stdio/main.py
 ```
 
-若默认镜像返回 403，可改用 `uv run --index https://pypi.org/simple --script mcp/stdio/main.py`，另外两个脚本同理。
+若本机配置的镜像返回 403，可在仓库根目录运行 `uv sync --inexact --default-index https://pypi.org/simple`。
 
 | 示例 | 观察重点 | 参考 |
 | --- | --- | --- |
@@ -66,4 +67,4 @@ uv run --script mcp/stdio/main.py
 
 ## 添加新示例
 
-在对应主题下新建 `示例名/main.py`，用文件开头的说明写清要验证的问题，在本页补充入口。需要额外依赖时可参考 [LangGraph 脚本](langgraph/routing/main.py) 的声明方式。把可重复检查的行为补到 [test_examples.py](test_examples.py)，这里的测试只依赖标准库。
+在对应主题下新建 `示例名/main.py`，用文件开头的说明写清要验证的问题，在本页补充入口。需要额外依赖时，在仓库根目录运行 `uv add --group ai 包名`。把可重复检查的行为补到 [test_examples.py](test_examples.py)，这里的测试只依赖标准库。
