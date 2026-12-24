@@ -23,16 +23,27 @@ def ask(state: State) -> State:
     return {"answer": "请提供工单号"}
 
 
-def main():
+def build_graph():
     graph = StateGraph(State)
     graph.add_node("lookup", lookup)
     graph.add_node("ask", ask)
     graph.add_conditional_edges(START, route, ["lookup", "ask"])
     graph.add_edge("lookup", END)
     graph.add_edge("ask", END)
-    app = graph.compile()
+    return graph.compile()
+
+
+def main():
+    app = build_graph()
     for ticket in ("", "T01", "T99"):
-        print(app.invoke({"ticket": ticket}))
+        print("1) 输入工单号", repr(ticket))
+        # updates 只输出每个节点的增量。合并前后比较，ticket 仍然保留在状态中。
+        state = {"ticket": ticket}
+        for update in app.stream(state, stream_mode="updates"):
+            for name, changes in update.items():
+                print("2) 执行节点", name, "→", changes)
+                state.update(changes)
+        print("3) 合并后", state)
 
 
 if __name__ == "__main__":

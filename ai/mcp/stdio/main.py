@@ -6,9 +6,9 @@ from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
-server = FastMCP("demo")
+server = MCPServer("demo")
 
 
 @server.tool()
@@ -23,13 +23,17 @@ async def main():
     )
     async with stdio_client(params) as (reader, writer):
         async with ClientSession(reader, writer) as session:
-            await session.initialize()
+            # 先握手协商协议，再发现工具。客户端只依赖服务提供的名称和参数说明。
+            info = await session.initialize()
+            print("1) 协议版本", info.protocol_version)
             tools = await session.list_tools()
-            print("发现工具", [tool.name for tool in tools.tools])
-            result = await session.call_tool("ticket_status", {"ticket": "T01"})
-            if result.isError:
-                raise RuntimeError(result.content)
-            print("查询结果", result.content[0].text)
+            for item in tools.tools:
+                print("2) 发现工具", item.name, item.input_schema)
+            for ticket in ("T01", "T99"):
+                result = await session.call_tool("ticket_status", {"ticket": ticket})
+                if result.is_error:
+                    raise RuntimeError(result.content)
+                print("3) 查询结果", ticket, result.content[0].text)
 
 
 if __name__ == "__main__":
