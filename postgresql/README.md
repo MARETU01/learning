@@ -124,4 +124,4 @@ customers  1 ── N  orders  1 ── N  order_items  N ── 1  products
 
 [执行计划](https://www.postgresql.org/docs/17/using-explain.html) · [事务隔离](https://www.postgresql.org/docs/17/transaction-iso.html) · [显式锁](https://www.postgresql.org/docs/17/explicit-locking.html) · [VACUUM](https://www.postgresql.org/docs/17/routine-vacuuming.html)
 
-第 25 课可搭配 [Kafka 可靠投递与幂等性](../kafka/12_可靠投递与幂等性.sh) 阅读。缓存中的扣减与数据库事务之间的区别也可以对照 [Redis 事务与管道](../redis/08_事务与管道.sh)。
+第 25 课可搭配 [Kafka 可靠投递与幂等性](../kafka/12_可靠投递与幂等性.md) 阅读。缓存中的扣减与数据库事务之间的区别也可以对照 [Redis 事务与管道](../redis/08_事务与管道.sh)。

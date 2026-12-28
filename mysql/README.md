@@ -137,4 +137,4 @@ customers  1 ── N  orders  1 ── N  order_items  N ── 1  products
 
 [EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html) · [事务隔离](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html) · [锁定读](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html) · [冲突更新](https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html)
 
-第 25 课可搭配 [Kafka 可靠投递与幂等性](../kafka/12_可靠投递与幂等性.sh) 阅读。缓存中的扣减与数据库事务之间的区别也可以对照 [Redis 事务与管道](../redis/08_事务与管道.sh)。
+第 25 课可搭配 [Kafka 可靠投递与幂等性](../kafka/12_可靠投递与幂等性.md) 阅读。缓存中的扣减与数据库事务之间的区别也可以对照 [Redis 事务与管道](../redis/08_事务与管道.sh)。

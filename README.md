@@ -4,7 +4,7 @@ This repository is designed to document my code learning process and includes so
 
 The [Go examples](go/README.md) cover language basics, garbage collection, concurrency, benchmarks, and profiling. Start with `cd go` and run `go run ./memory/gc_basic` to see how retaining a reference affects garbage collection.
 
-The [Kafka lessons](kafka/README.md) include 17 Bash exercises with Chinese notes on topics, partitions, consumer groups, replay, and transactions. Start with lesson 03 to send two messages and read them twice.
+The [Kafka lessons](kafka/README.md) include 17 Markdown guides with copyable Bash commands and Chinese notes on topics, partitions, consumer groups, replay, and transactions. Check the three-node cluster in lesson 01, then send two messages and read them twice in [lesson 03](kafka/03_生产者Producer与消费者Consumer.md).
 
 The [MySQL 8.4](mysql/README.md) and [PostgreSQL 17](postgresql/README.md) lessons use the same shop data and matching chapter numbers. Compare joins, execution plans, concurrent transactions, JSON queries, and backup recovery across both databases.
 
